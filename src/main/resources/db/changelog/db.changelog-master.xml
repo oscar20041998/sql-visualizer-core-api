@@ -62,79 +62,94 @@
     </changeSet>
 
     <!-- Step 1: Init Extension & Create Table -->
-    <changeSet id="005-create-document-chunks-table" author="dev">
+    <changeSet id="005-create-document-chunks-table" author="duyvt7">
         <sqlFile path="sql/document_chunks/create_table_document_chunks.sql"
                  relativeToChangelogFile="false"
                  splitStatements="true"
                  stripComments="false"/>
     </changeSet>
 
+    <changeSet id="006-add-missing-dashboard-settings" author="sqlvisualizer">
+        <addColumn tableName="dashboard_settings">
+            <column name="language" type="VARCHAR(10)"/>
+            <column name="auto_analyze" type="BOOLEAN"/>
+            <column name="graph_layout_algorithm" type="VARCHAR(50)"/>
+            <column name="graph_node_spacing" type="VARCHAR(20)"/>
+            <column name="graph_edge_style" type="VARCHAR(20)"/>
+            <column name="accent_color" type="VARCHAR(20)"/>
+            <column name="ai_provider" type="VARCHAR(50)"/>
+            <column name="ai_model_id" type="VARCHAR(100)"/>
+            <column name="ai_temperature" type="DOUBLE PRECISION"/>
+            <column name="ai_system_prompt" type="TEXT"/>
+        </addColumn>
+    </changeSet>
+
     <!-- Step 2: Insert Chunks Data (Part 1 -> Part 17) -->
-    <changeSet id="002-insert-document-chunks-part1" author="dev">
+    <changeSet id="002-insert-document-chunks-part1" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part1.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part2" author="dev">
+    <changeSet id="002-insert-document-chunks-part2" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part2.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part3" author="dev">
+    <changeSet id="002-insert-document-chunks-part3" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part3.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part4" author="dev">
+    <changeSet id="002-insert-document-chunks-part4" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part4.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part5" author="dev">
+    <changeSet id="002-insert-document-chunks-part5" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part5.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part6" author="dev">
+    <changeSet id="002-insert-document-chunks-part6" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part6.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part7" author="dev">
+    <changeSet id="002-insert-document-chunks-part7" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part7.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part8" author="dev">
+    <changeSet id="002-insert-document-chunks-part8" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part8.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part9" author="dev">
+    <changeSet id="002-insert-document-chunks-part9" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part9.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part10" author="dev">
+    <changeSet id="002-insert-document-chunks-part10" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part10.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part11" author="dev">
+    <changeSet id="002-insert-document-chunks-part11" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part11.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part12" author="dev">
+    <changeSet id="002-insert-document-chunks-part12" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part12.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part13" author="dev">
+    <changeSet id="002-insert-document-chunks-part13" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part13.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part14" author="dev">
+    <changeSet id="002-insert-document-chunks-part14" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part14.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part15" author="dev">
+    <changeSet id="002-insert-document-chunks-part15" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part15.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part16" author="dev">
+    <changeSet id="002-insert-document-chunks-part16" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part16.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 
-    <changeSet id="002-insert-document-chunks-part17" author="dev">
+    <changeSet id="002-insert-document-chunks-part17" author="duyvt7">
         <sqlFile path="sql/document_chunks/insert_chunks_part17.sql" relativeToChangelogFile="false" splitStatements="true"/>
     </changeSet>
 </databaseChangeLog>
