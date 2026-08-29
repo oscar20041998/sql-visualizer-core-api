@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                      http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.5.xsd">
+
+    <changeSet id="001-install-pgvector" author="sqlvisualizer">
+        <sql>CREATE EXTENSION IF NOT EXISTS vector;</sql>
+    </changeSet>
+
+    <changeSet id="002-create-users" author="sqlvisualizer">
+        <createTable tableName="users">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="username" type="VARCHAR(50)">
+                <constraints unique="true" nullable="false"/>
+            </column>
+            <column name="email" type="VARCHAR(100)">
+                <constraints unique="true" nullable="false"/>
+            </column>
+            <column name="password_hash" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="003-create-dashboard-settings" author="sqlvisualizer">
+        <createTable tableName="dashboard_settings">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="user_id" type="UUID">
+                <constraints unique="true" nullable="false" foreignKeyName="fk_settings_user" referencedTableName="users" referencedColumnNames="id"/>
+            </column>
+            <column name="theme" type="VARCHAR(10)"/>
+            <column name="default_dialect" type="VARCHAR(20)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="004-create-query-history" author="sqlvisualizer">
+        <createTable tableName="query_history">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="user_id" type="UUID">
+                <constraints nullable="false" foreignKeyName="fk_history_user" referencedTableName="users" referencedColumnNames="id"/>
+            </column>
+            <column name="sql_content" type="TEXT"/>
+            <column name="dialect" type="VARCHAR(20)"/>
+            <column name="table_count" type="INT"/>
+            <column name="join_count" type="INT"/>
+            <column name="complexity_level" type="VARCHAR(20)"/>
+            <column name="embedding" type="vector(1536)"/>
+            <column name="created_at" type="TIMESTAMP"/>
+        </createTable>
+        <createIndex tableName="query_history" indexName="idx_history_user_id">
+            <column name="user_id"/>
+        </createIndex>
+    </changeSet>
+
+    <!-- Step 1: Init Extension & Create Table -->
+    <changeSet id="005-create-document-chunks-table" author="dev">
+        <sqlFile path="sql/document_chunks/create_table_document_chunks.sql"
+                 relativeToChangelogFile="false"
+                 splitStatements="true"
+                 stripComments="false"/>
+    </changeSet>
+
+    <!-- Step 2: Insert Chunks Data (Part 1 -> Part 17) -->
+    <changeSet id="002-insert-document-chunks-part1" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part1.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part2" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part2.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part3" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part3.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part4" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part4.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part5" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part5.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part6" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part6.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part7" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part7.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part8" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part8.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part9" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part9.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part10" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part10.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part11" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part11.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part12" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part12.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part13" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part13.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part14" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part14.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part15" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part15.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part16" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part16.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+
+    <changeSet id="002-insert-document-chunks-part17" author="dev">
+        <sqlFile path="sql/document_chunks/insert_chunks_part17.sql" relativeToChangelogFile="false" splitStatements="true"/>
+    </changeSet>
+</databaseChangeLog>
