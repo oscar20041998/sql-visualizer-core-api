@@ -38,8 +38,8 @@ public class QueryHistory {
     @Column(name = "complexity_level", length = 20)
     private String complexityLevel;
 
-    @Column(name = "embedding", columnDefinition = "BYTEA")
-    private byte[] embedding;
+    @Column(name = "embedding", columnDefinition = "vector(1536)")
+    private double[] embedding;
 
     @Column(name = "embedding_model", length = 100)
     private String embeddingModel;

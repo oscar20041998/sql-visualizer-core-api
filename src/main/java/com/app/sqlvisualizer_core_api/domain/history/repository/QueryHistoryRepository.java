@@ -15,7 +15,6 @@ public interface QueryHistoryRepository extends JpaRepository<QueryHistory, UUID
     @Query(value = "SELECT * FROM query_history q WHERE q.user_id = :userId ORDER BY q.created_at DESC LIMIT :limit", nativeQuery = true)
     List<QueryHistory> findSimilarQueriesByEmbedding(
             @Param("userId") UUID userId,
-            @Param("embedding") byte[] embedding,
             @Param("limit") int limit
     );
 
@@ -25,5 +24,4 @@ public interface QueryHistoryRepository extends JpaRepository<QueryHistory, UUID
 
     void deleteByUserId(UUID userId);
 }
-
 

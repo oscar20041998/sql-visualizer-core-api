@@ -26,9 +26,9 @@ public class QueryHistoryService {
     private final EmbeddingModel embeddingModel;
 
     public QueryHistoryResponse saveHistory(User user, QueryHistoryRequest request) {
-        List<Double> embeddingList = embeddingModel.embed(request.getSql());
-
-        byte[] embedding = convertDoublesToBytes(embeddingList);
+        double[] embeddingArray = embeddingModel.embed(request.getSql()).stream()
+                .mapToDouble(Double::doubleValue)
+                .toArray();
 
         QueryHistory history = QueryHistory.builder()
                 .user(user)
@@ -37,7 +37,7 @@ public class QueryHistoryService {
                 .tableCount(request.getTableCount())
                 .joinCount(request.getJoinCount())
                 .complexityLevel(request.getComplexityLevel())
-                .embedding(embedding)
+                .embedding(embeddingArray)
                 .build();
         
         QueryHistory saved = repository.save(history);
@@ -58,10 +58,7 @@ public class QueryHistoryService {
         if (query == null || query.isEmpty()) {
             results = repository.findByUserIdOrderByCreatedAtDesc(user.getId(), pageable);
         } else {
-            List<Double> embeddingList = embeddingModel.embed(query);
-            byte[] queryEmbedding = convertDoublesToBytes(embeddingList);
-
-            List<QueryHistory> similarQueries = repository.findSimilarQueriesByEmbedding(user.getId(), queryEmbedding, size);
+            List<QueryHistory> similarQueries = repository.findSimilarQueriesByEmbedding(user.getId(), size);
             results = new org.springframework.data.domain.PageImpl<>(similarQueries, pageable, similarQueries.size());
         }
 
@@ -82,8 +79,10 @@ public class QueryHistoryService {
             throw new RuntimeException("Unauthorized");
         }
 
-        byte[] embedding = convertDoublesToBytes(request.getEmbedding());
-        history.setEmbedding(embedding);
+        double[] embeddingArray = request.getEmbedding().stream()
+                .mapToDouble(Double::doubleValue)
+                .toArray();
+        history.setEmbedding(embeddingArray);
         history.setEmbeddingModel(request.getEmbeddingModel());
         
         QueryHistory updated = repository.save(history);
@@ -116,28 +115,5 @@ public class QueryHistoryService {
                 .createdAt(history.getCreatedAt())
                 .embeddingModel(history.getEmbeddingModel())
                 .build();
-    }
-
-    private byte[] convertDoublesToBytes(List<Double> doubles) {
-        byte[] bytes = new byte[doubles.size() * 8];
-        for (int i = 0; i < doubles.size(); i++) {
-            long bits = Double.doubleToLongBits(doubles.get(i));
-            for (int j = 0; j < 8; j++) {
-                bytes[i * 8 + j] = (byte) ((bits >> (j * 8)) & 0xFF);
-            }
-        }
-        return bytes;
-    }
-
-    private List<Double> convertBytesToDoubles(byte[] bytes) {
-        List<Double> doubles = new java.util.ArrayList<>();
-        for (int i = 0; i < bytes.length; i += 8) {
-            long bits = 0;
-            for (int j = 0; j < 8; j++) {
-                bits |= ((long) (bytes[i + j] & 0xFF)) << (j * 8);
-            }
-            doubles.add(Double.longBitsToDouble(bits));
-        }
-        return doubles;
     }
 }
