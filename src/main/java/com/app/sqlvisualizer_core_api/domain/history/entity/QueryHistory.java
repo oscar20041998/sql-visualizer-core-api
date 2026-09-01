@@ -3,10 +3,8 @@ package com.app.sqlvisualizer_core_api.domain.history.entity;
 import com.app.sqlvisualizer_core_api.domain.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 @Data
@@ -40,16 +38,17 @@ public class QueryHistory {
     @Column(name = "complexity_level", length = 20)
     private String complexityLevel;
 
-    // pgvector embedding. For JPA, we might need a custom Type or use native queries.
-    // For now, representing it as float[] and we will handle it in the repository.
-    @Column(name = "embedding", columnDefinition = "vector(1536)")
-    private float[] embedding;
+    @Column(name = "embedding", columnDefinition = "BYTEA")
+    private byte[] embedding;
+
+    @Column(name = "embedding_model", length = 100)
+    private String embeddingModel;
 
     @Column(name = "created_at")
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     @PrePersist
     protected void onCreate() {
-        createdAt = LocalDateTime.now();
+        createdAt = Instant.now();
     }
 }
