@@ -1,0 +1,78 @@
+version: '3.9'
+
+services:
+  jenkins-prd:
+    build:
+      context: ./jenkins
+      dockerfile: Dockerfile
+    container_name: jenkins-prd
+    ports:
+      - "8082:8080"
+      - "50002:50000"
+    environment:
+      - JAVA_OPTS=-Xmx2048m -Xms1024m
+      - JENKINS_JAVA_OVERRIDES=-Djenkins.install.runSetupWizard=false
+      - ENV=prd
+      - LOG_LEVEL=WARN
+      - GITHUB_USERNAME=${GITHUB_USERNAME:-}
+      - GITHUB_PASSWORD=${GITHUB_PASSWORD:-}
+      - DOCKER_USERNAME=${DOCKER_USERNAME:-}
+      - DOCKER_PASSWORD=${DOCKER_PASSWORD:-}
+    volumes:
+      - jenkins-home-prd:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./jenkins/casc.yaml:/usr/share/jenkins/ref/casc.yaml:ro
+      - ./postgres-backup:/backup
+    networks:
+      - jenkins-prd-network
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080"]
+      interval: 60s
+      timeout: 10s
+      retries: 5
+    depends_on:
+      - postgres-prd
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  postgres-prd:
+    image: postgres:16-alpine
+    container_name: postgres-prd
+    environment:
+      POSTGRES_DB: sqlvisualizer_prd
+      POSTGRES_USER: prduser
+      POSTGRES_PASSWORD: ${PRD_DB_PASSWORD:?error}
+      POSTGRES_INITDB_ARGS: "-c log_statement=ddl -c max_connections=200"
+    volumes:
+      - postgres-data-prd:/var/lib/postgresql/data
+      - ./postgres/init-scripts:/docker-entrypoint-initdb.d
+      - ./postgres-backup:/backup
+    ports:
+      - "5434:5432"
+    networks:
+      - jenkins-prd-network
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prduser"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  jenkins-home-prd:
+    driver: local
+  postgres-data-prd:
+    driver: local
+
+networks:
+  jenkins-prd-network:
+    driver: bridge

@@ -1,0 +1,28 @@
+# Docker directory specific ignores
+.env
+.env.local
+.env.*.local
+
+# Docker build artifacts
+docker-compose.override.yml
+.docker-build-cache/
+
+# Volumes (local copies)
+jenkins-home-*/
+postgres-data-*/
+postgres-backup/
+
+# Logs
+*.log
+logs/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db

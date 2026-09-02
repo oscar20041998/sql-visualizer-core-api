@@ -1,0 +1,66 @@
+version: '3.9'
+
+services:
+  jenkins-dev:
+    build:
+      context: ./jenkins
+      dockerfile: Dockerfile
+    container_name: jenkins-dev
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    environment:
+      - JAVA_OPTS=-Xmx512m -Xms256m
+      - JENKINS_JAVA_OVERRIDES=-Djenkins.install.runSetupWizard=false
+      - ENV=dev
+      - LOG_LEVEL=DEBUG
+      - GITHUB_USERNAME=${GITHUB_USERNAME:-}
+      - GITHUB_PASSWORD=${GITHUB_PASSWORD:-}
+      - DOCKER_USERNAME=${DOCKER_USERNAME:-}
+      - DOCKER_PASSWORD=${DOCKER_PASSWORD:-}
+    volumes:
+      - jenkins-home-dev:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./jenkins/casc.yaml:/usr/share/jenkins/ref/casc.yaml:ro
+    networks:
+      - jenkins-dev-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      - postgres-dev
+
+  postgres-dev:
+    image: postgres:16-alpine
+    container_name: postgres-dev
+    environment:
+      POSTGRES_DB: sqlvisualizer_dev
+      POSTGRES_USER: devuser
+      POSTGRES_PASSWORD: devpass123
+      POSTGRES_INITDB_ARGS: "-c log_statement=all"
+    volumes:
+      - postgres-data-dev:/var/lib/postgresql/data
+      - ./postgres/init-scripts:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"
+    networks:
+      - jenkins-dev-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devuser"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  jenkins-home-dev:
+    driver: local
+  postgres-data-dev:
+    driver: local
+
+networks:
+  jenkins-dev-network:
+    driver: bridge

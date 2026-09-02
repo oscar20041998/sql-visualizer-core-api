@@ -1,0 +1,40 @@
+jenkins:
+  securityRealm:
+    saml:
+      binding: "urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect"
+  remotingSecurity:
+    enabled: true
+  numExecutors: 2
+
+unclassified:
+  location:
+    url: "http://localhost:8080/"
+  mailer:
+    smtpHost: smtp.example.com
+    smtpPort: 587
+    useSslSmtpPort: false
+    useTlsSmtpPort: true
+    charset: UTF-8
+
+security:
+  apiToken:
+    creationOfLegacyTokenEnabled: false
+  scriptApproval:
+    autoApprove: false
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - impl: "com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl"
+            scope: GLOBAL
+            id: "github-credentials"
+            description: "GitHub Credentials"
+            username: "${GITHUB_USERNAME}"
+            password: "${GITHUB_PASSWORD}"
+          - impl: "com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl"
+            scope: GLOBAL
+            id: "docker-credentials"
+            description: "Docker Hub Credentials"
+            username: "${DOCKER_USERNAME}"
+            password: "${DOCKER_PASSWORD}"

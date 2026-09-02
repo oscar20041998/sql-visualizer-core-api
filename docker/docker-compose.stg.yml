@@ -1,0 +1,66 @@
+version: '3.9'
+
+services:
+  jenkins-stg:
+    build:
+      context: ./jenkins
+      dockerfile: Dockerfile
+    container_name: jenkins-stg
+    ports:
+      - "8081:8080"
+      - "50001:50000"
+    environment:
+      - JAVA_OPTS=-Xmx1024m -Xms512m
+      - JENKINS_JAVA_OVERRIDES=-Djenkins.install.runSetupWizard=false
+      - ENV=stg
+      - LOG_LEVEL=INFO
+      - GITHUB_USERNAME=${GITHUB_USERNAME:-}
+      - GITHUB_PASSWORD=${GITHUB_PASSWORD:-}
+      - DOCKER_USERNAME=${DOCKER_USERNAME:-}
+      - DOCKER_PASSWORD=${DOCKER_PASSWORD:-}
+    volumes:
+      - jenkins-home-stg:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./jenkins/casc.yaml:/usr/share/jenkins/ref/casc.yaml:ro
+    networks:
+      - jenkins-stg-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      - postgres-stg
+
+  postgres-stg:
+    image: postgres:16-alpine
+    container_name: postgres-stg
+    environment:
+      POSTGRES_DB: sqlvisualizer_stg
+      POSTGRES_USER: stguser
+      POSTGRES_PASSWORD: ${STG_DB_PASSWORD:-stgpass456}
+      POSTGRES_INITDB_ARGS: "-c log_statement=mod"
+    volumes:
+      - postgres-data-stg:/var/lib/postgresql/data
+      - ./postgres/init-scripts:/docker-entrypoint-initdb.d
+    ports:
+      - "5433:5432"
+    networks:
+      - jenkins-stg-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stguser"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  jenkins-home-stg:
+    driver: local
+  postgres-data-stg:
+    driver: local
+
+networks:
+  jenkins-stg-network:
+    driver: bridge
