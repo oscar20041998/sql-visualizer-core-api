@@ -79,7 +79,7 @@ docker-compose -f docker-compose.prd.yml logs -f jenkins-prd
 
 ## 🔧 Included Features
 
-- **Jenkins Latest** with Java 21 & Maven
+- **Jenkins Latest** with Java 25 & Maven
 - **Docker-in-Docker** support for containerized builds
 - **PostgreSQL 16** for each environment
 - **Git & GitHub** integration

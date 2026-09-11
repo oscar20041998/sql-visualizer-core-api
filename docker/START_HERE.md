@@ -106,7 +106,7 @@ Step 5️⃣  Open Browser & Complete Setup
 ## 🔑 Key Features
 
 ✨ **Included**
-- Java 21 & Maven 3.9
+- Java 25 & Maven 3.9
 - Node.js 18
 - Docker-in-Docker
 - 20+ Jenkins Plugins

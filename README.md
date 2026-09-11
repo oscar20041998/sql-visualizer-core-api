@@ -38,14 +38,14 @@ A comprehensive Spring Boot REST API for SQL query analysis, visualization, and 
 ✅ **User Authentication & Management**
 ✅ **Comprehensive Error Handling**
 ✅ **Pagination & Search** on all list endpoints
-✅ **Java 21 Virtual Thread Ready**
+✅ **Java 25 Virtual Thread Ready**
 
 ## 🛠 Technology Stack
 
 ### Core Framework
 - **Spring Boot 3.2.5** - Enterprise application framework
 - **Spring Framework 6.1.6** - Dependency injection & core abstractions
-- **Java 21 LTS** - Latest long-term support version
+- **Java 25 LTS** - Latest long-term support version
 
 ### Data & Persistence
 - **Spring Data JPA 6.1.6** - Object-relational mapping
@@ -116,7 +116,7 @@ sqlvisualizer-core-api/
 
 ### Prerequisites
 
-- **Java 21 LTS** or higher
+- **Java 25 LTS** or higher
 - **Maven 3.9+** (included via `mvnw`)
 - **PostgreSQL 14+** running on `localhost:5432`
 - **OpenAI API Key** (for AI features)
@@ -132,11 +132,11 @@ sqlvisualizer-core-api/
 2. **Set environment variables**
    ```bash
    # Linux/Mac
-   export JAVA_HOME=/path/to/java-21
+  export JAVA_HOME=/path/to/java-25
    export OPENAI_API_KEY=your_openai_key_here
    
    # Windows (PowerShell)
-   $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
+  $env:JAVA_HOME = 'C:\Program Files\Java\jdk-25'
    $env:OPENAI_API_KEY = 'your_openai_key_here'
    ```
 
@@ -675,11 +675,11 @@ CREATE TABLE dashboard_settings (
 
 ### Build Issues
 
-#### Error: "release version 26 not supported"
+#### Error: "release version 25 not supported"
 ```
-Solution: Ensure Java 21 is configured
+Solution: Ensure Java 25 is configured
 - Check: java -version
-- Update JAVA_HOME to Java 21 path
+- Update JAVA_HOME to Java 25 path
 ```
 
 #### Error: "type 'vector' does not exist"
@@ -742,7 +742,7 @@ Solution: Embeddings are converted Double → byte[]
 - **[AI API](./docs/spring-backend-calcite/prompts/ai-api.md)** - LLM integration endpoints
 
 ### Recent Changes
-- **[Build Fixes Summary](./BUILD_FIXES_SUMMARY.md)** - Java 26 → 21, pgvector → BYTEA, ChatModel bean resolution
+- **[Build Fixes Summary](./BUILD_FIXES_SUMMARY.md)** - historical Java runtime fix, pgvector → BYTEA, ChatModel bean resolution
 - **[Embedding Type Fix](./EMBEDDING_FIX_SUMMARY.md)** - Embedding byte array conversion and type consistency
 
 ### Knowledge Base
@@ -790,5 +790,5 @@ For issues, questions, or suggestions:
 ---
 
 **Last Updated**: September 1, 2026
-**Java Version**: 21 LTS
+**Java Version**: 25 LTS
 **Spring Boot Version**: 3.2.5

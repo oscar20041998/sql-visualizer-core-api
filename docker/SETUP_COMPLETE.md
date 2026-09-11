@@ -39,7 +39,7 @@ sqlvisualizer-core-api/
 
 ### Technologies Included
 ✓ Jenkins (Latest)
-✓ Java 21 & Maven (for Spring Boot)
+✓ Java 25 & Maven (for Spring Boot)
 ✓ Node.js 18 (optional frontend builds)
 ✓ Docker-in-Docker support
 ✓ PostgreSQL 16 per environment

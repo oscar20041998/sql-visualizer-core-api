@@ -34,3 +34,7 @@ build/
 
 ### Environment ###
 .env
+
+### OS generated files ###
+.specify
+.github/skills
