@@ -1,0 +1,66 @@
+{
+  "workflow": "companion",
+  "specName": "query result caching",
+  "branch": "appmod/java-upgrade-20260907070434",
+  "currentStep": "specify",
+  "status": "specified",
+  "history": [
+    {
+      "step": "specify",
+      "substep": null,
+      "kind": "start",
+      "by": "extension",
+      "at": "2026-09-07T07:14:38.493Z"
+    },
+    {
+      "step": "specify",
+      "substep": null,
+      "kind": "complete",
+      "by": "extension",
+      "at": "2026-09-07T07:16:51.289Z"
+    }
+  ],
+  "telemetryInstanceId": "8818e6b3-cde2-4e70-a89d-ea5e121014e8",
+  "coverage": {
+    "FR-001": {
+      "title": "Cache SQL analysis results keyed by normalized query text and dialect"
+    },
+    "FR-002": {
+      "title": "Return cached, non-expired result without re-running analysis pipeline"
+    },
+    "FR-003": {
+      "title": "Normalize query text so whitespace/casing differences share a cache entry"
+    },
+    "FR-004": {
+      "title": "Cached entries expire after configurable period and are recomputed"
+    },
+    "FR-005": {
+      "title": "Allow operator to manually clear cached analysis results"
+    },
+    "FR-006": {
+      "title": "Fall back to direct computation if caching backend is unavailable"
+    },
+    "FR-007": {
+      "title": "Indicate in each response whether it was served from cache"
+    },
+    "FR-008": {
+      "title": "Scope cached results independently per SQL dialect"
+    }
+  },
+  "size": "normal",
+  "classification": {
+    "projectedFiles": 7,
+    "projectedTasks": 12,
+    "scopeSignal": "none",
+    "verdict": "normal"
+  },
+  "context": [
+    "area: src/main/java/com/app/sqlvisualizer_core_api/domain/analysis (Calcite-based SQL analysis service)",
+    "constraint: no [NEEDS CLARIFICATION] markers needed; scope grounded in README Future Enhancements roadmap item"
+  ],
+  "intent": "Cache SQL analysis results so repeated identical queries are served instantly instead of being fully re-analyzed",
+  "expectations": [
+    "Not building a general-purpose HTTP response cache; scope is limited to SQL analysis results",
+    "Not exposing manual cache-clear to general end users, only operators"
+  ]
+}
