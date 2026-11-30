@@ -1,51 +1,83 @@
-# Implementation Prompt: Authentication API
+# Authentication API
 
-## Goal
+## Security
 
-Implement the Authentication API endpoints in `com.sqlvisualizer.backend.domain.user`.
-
-## Mandatory Security
-
-- **EVERY** endpoint MUST require `Authorization: Bearer <JWT_TOKEN>` header (except registration/login).
-- Use Spring Security for JWT validation.
+- `/api/auth/register`, `/api/auth/login`, `/api/auth/oauth`, and `/api/auth/refresh` are public endpoints.
+- Protected user endpoints require `Authorization: Bearer <application-jwt>`.
+- Never trust provider email, profile, or login time supplied separately by the frontend.
 
 ## Endpoints
 
-`../API_ENDPOINTS_AND_FLOW.md` is authoritative for validation, token rotation, errors, and response bodies. Registration creates the user's default settings in the same transaction.
+### `POST /api/auth/register`
 
-### 1. `POST /api/auth/register`
+Request:
 
-- **Request**:
-  - `username` (String, Required)
-  - `email` (String, Required)
-  - `password` (String, Required)
-- **Response (`201 Created`)**:
-  - `user` (UserProfileDTO)
-  - `accessToken` (String)
-  - `refreshToken` (String)
-  - `expiresIn` (Integer seconds)
+```json
+{
+  "username": "user-name",
+  "email": "user@example.com",
+  "password": "password"
+}
+```
 
-### 2. `POST /api/auth/login`
+Returns `201 Created` with `userId` and a success `message`. Registration stores the user's default dashboard settings in the same transaction.
 
-- **Request**:
-  - `email` (String, Required)
-  - `password` (String, Required)
-- **Response (`200 OK`)**:
-  - `user` (UserProfileDTO)
-  - `accessToken` (String)
-  - `refreshToken` (String)
+### `POST /api/auth/login`
 
-### 3. `POST /api/auth/refresh`
+Request: `{ "email": "user@example.com", "password": "password" }`
 
-- **Request**:
-  - `refreshToken` (String, Required)
-- **Response (`200 OK`)**:
-  - `user` (UserProfileDTO)
-  - `accessToken` (String)
-  - `refreshToken` (String)
+Returns `200 OK` with `accessToken` (canonical access JWT), `refreshToken`, `expiresIn` (seconds), `tokenType` (`Bearer`), and `lastLoginAt`. `token` is also returned as a backward-compatible alias for `accessToken`.
 
-## Requirements
+### `POST /api/auth/oauth`
 
-- Use JPA entities and Spring Data repositories.
-- Hash passwords with BCrypt and refresh tokens with SHA-256 (or stronger); rotate refresh tokens on every refresh.
-- Return appropriate HTTP error codes (401, 403, 400).
+Public endpoint for Google and Microsoft sign-in.
+
+Request:
+
+```json
+{
+  "provider": "google",
+  "idToken": "<provider ID token>"
+}
+```
+
+`provider` must be `google` or `microsoft`. Returns `200 OK` with the application's `accessToken`, `refreshToken`, `expiresIn`, `tokenType`, and `lastLoginAt`. The frontend must use the returned application JWT for protected API requests, not the provider ID token.
+
+The backend validates the ID token signature using the provider's JWKS, `iss`, `aud` against the configured client ID, and token timestamps. Google login additionally requires `email_verified=true`; Microsoft issuer must match its tenant ID. Existing identities are looked up by `(issuer, subject)`. Do not automatically link identities based only on matching email.
+
+On first sign-in, create the user, OAuth identity, and default settings in one transaction. OAuth-only users may have a null password hash. Successful OAuth sign-in updates `lastLoginAt`.
+
+Configure audiences using `OAUTH_GOOGLE_CLIENT_ID` and `OAUTH_MICROSOFT_CLIENT_ID`. Client IDs are public; client secrets must never be placed in the frontend.
+
+Errors use `{ "code": "...", "message": "..." }`. Expected OAuth errors include:
+
+- `400 UNSUPPORTED_PROVIDER`
+- `401 INVALID_OAUTH_TOKEN`
+- `409 ACCOUNT_LINK_REQUIRED` when the email belongs to an existing account
+- `422 OAUTH_EMAIL_REQUIRED` or `OAUTH_EMAIL_INVALID`
+- `503 OAUTH_PROVIDER_NOT_CONFIGURED` or `OAUTH_PROVIDER_UNAVAILABLE`
+
+### `POST /api/user/auth-identities`
+
+Requires `Authorization: Bearer <application-jwt>`. Use this endpoint after the user signs into an existing application account and explicitly chooses to link a provider.
+
+Request:
+
+```json
+{
+  "provider": "google",
+  "idToken": "<fresh provider ID token>"
+}
+```
+
+Returns `200 OK` with `{ "provider": "google", "linked": true }`. Linking is idempotent for an identity already owned by the authenticated user. Return `409 OAUTH_IDENTITY_ALREADY_LINKED` if that provider identity is attached to a different user. Linking never changes the user's application email based on provider claims.
+
+### `POST /api/auth/refresh`
+
+This public endpoint does not require an access-token header. Send the refresh token as a JSON object:
+
+```json
+{ "refreshToken": "<refresh JWT>" }
+```
+
+Returns `200 OK` with a new `accessToken`, rotated `refreshToken`, `expiresIn` in seconds, and `tokenType: "Bearer"`. `token` is also returned as a backward-compatible alias for `accessToken`. Refresh tokens are single-use; replaying a revoked token revokes the active tokens in its family. Invalid, expired, or revoked tokens return `401` with `{ "code": "REFRESH_TOKEN_INVALID", "message": "Refresh token is invalid, expired, or revoked." }`. A missing or blank request field returns `400`.

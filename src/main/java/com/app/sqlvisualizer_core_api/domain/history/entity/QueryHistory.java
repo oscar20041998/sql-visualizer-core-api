@@ -38,7 +38,7 @@ public class QueryHistory {
     @Column(name = "complexity_level", length = 20)
     private String complexityLevel;
 
-    @Column(name = "embedding", columnDefinition = "vector(1536)")
+    @Column(name = "embedding", columnDefinition = "vector(3072)")
     private double[] embedding;
 
     @Column(name = "embedding_model", length = 100)

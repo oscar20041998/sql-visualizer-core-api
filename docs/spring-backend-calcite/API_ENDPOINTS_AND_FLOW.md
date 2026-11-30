@@ -55,28 +55,37 @@ Response `201 Created`:
 
 ```json
 {
-  "user": {
-    "id": "uuid",
-    "username": "analyst",
-    "email": "a@example.com",
-    "displayName": "analyst",
-    "avatarUrl": null
-  },
-  "accessToken": "jwt",
-  "refreshToken": "opaque-token",
-  "expiresIn": 900
+  "userId": "uuid",
+  "message": "User registered successfully"
 }
 ```
 
-### `POST /auth/login` and `POST /auth/refresh`
+### `POST /auth/login`, `POST /auth/oauth`, and `POST /auth/refresh`
 
-Login request: `{ "email": string, "password": string }`. Refresh request: `{ "refreshToken": string }`. Both return the same `200 OK` token payload shown above. Refresh tokens are rotated; a replayed or revoked token returns `401`.
+Login request: `{ "email": string, "password": string }`. OAuth request: `{ "provider": "google"|"microsoft", "idToken": string }`. Refresh request: `{ "refreshToken": string }`; it does not require an access-token header.
+
+All three return `200 OK`:
+
+```json
+{
+  "accessToken": "access-jwt",
+  "token": "access-jwt",
+  "refreshToken": "rotated-refresh-jwt",
+  "expiresIn": 3600,
+  "tokenType": "Bearer",
+  "lastLoginAt": "2026-09-01T12:34:56Z"
+}
+```
+
+`accessToken` is the canonical access JWT for Front End requests; `token` is a backward-compatible alias with the same value.
+
+The refresh token is single-use and rotated on every successful refresh. A replayed, expired, unknown, or revoked refresh token returns `401` with `{ "code": "REFRESH_TOKEN_INVALID", "message": "Refresh token is invalid, expired, or revoked." }`. The backend stores only a SHA-256 hash of each refresh token. Reuse of a revoked token revokes all active tokens in that token family.
 
 ## Profile and Preferences
 
 ### `GET /user/profile` and `PATCH /user/profile`
 
-`GET` returns the `user` object from registration without tokens. `PATCH` accepts either or both `{ "displayName": string(1..100), "avatarUrl": uri|null }` and returns the updated profile.
+`GET` returns the `user` object from registration without tokens. `PATCH` accepts either or both `{ "displayName": string(1..100), "avatarUrl": uri|null }` and returns the updated profile. Both include `linkedProviders`, a list containing the linked OAuth providers (`google` and/or `microsoft`); the frontend can use it to disable linking a provider that is already connected. It is an empty list when no OAuth identity is linked.
 
 ### `GET /user/settings` and `PATCH /user/settings`
 

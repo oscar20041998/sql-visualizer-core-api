@@ -20,6 +20,7 @@ Implement the User Profile and Settings API endpoints in `com.sqlvisualizer.back
   - `email` (String)
   - `displayName` (String)
   - `avatarUrl` (String)
+  - `linkedProviders` (String array: linked OAuth providers, e.g. `["google"]` or `["microsoft"]`)
 
 ### 2. `PATCH /api/user/profile`
 
@@ -28,6 +29,7 @@ Implement the User Profile and Settings API endpoints in `com.sqlvisualizer.back
   - `avatarUrl` (String)
 - **Response (`200 OK`)**:
   - Updated `UserProfileDTO`
+  - Include the current `linkedProviders` so the frontend can disable linking an already-connected provider.
 
 ### 3. `GET /api/user/settings`
 

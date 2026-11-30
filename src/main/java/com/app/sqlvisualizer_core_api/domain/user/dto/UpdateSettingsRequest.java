@@ -31,5 +31,6 @@ public class UpdateSettingsRequest {
         private Map<String, Integer> contextTokens;
         private Map<String, Integer> maxOutputTokens;
         private Integer batchConcurrency;
+        private String speechVoiceGender;
     }
 }

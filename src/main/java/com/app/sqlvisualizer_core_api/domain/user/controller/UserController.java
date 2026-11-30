@@ -2,11 +2,16 @@ package com.app.sqlvisualizer_core_api.domain.user.controller;
 
 import com.app.sqlvisualizer_core_api.domain.user.dto.UserProfileDTO;
 import com.app.sqlvisualizer_core_api.domain.user.dto.UserSettingsDTO;
+import com.app.sqlvisualizer_core_api.domain.user.dto.OAuthAuthenticationRequest;
+import com.app.sqlvisualizer_core_api.domain.user.dto.OAuthIdentityLinkResponse;
 import com.app.sqlvisualizer_core_api.domain.user.dto.UpdateProfileRequest;
 import com.app.sqlvisualizer_core_api.domain.user.dto.UpdateSettingsRequest;
 import com.app.sqlvisualizer_core_api.domain.user.entity.User;
+import com.app.sqlvisualizer_core_api.domain.user.repository.AuthIdentityRepository;
 import com.app.sqlvisualizer_core_api.domain.user.repository.UserRepository;
+import com.app.sqlvisualizer_core_api.domain.user.service.OAuthAuthenticationService;
 import com.app.sqlvisualizer_core_api.domain.user.service.UserPreferencesService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,18 +23,21 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
 
     private final UserRepository userRepository;
+    private final AuthIdentityRepository authIdentityRepository;
     private final UserPreferencesService preferencesService;
+    private final OAuthAuthenticationService oauthAuthenticationService;
+
+    @PostMapping("/auth-identities")
+    public ResponseEntity<OAuthIdentityLinkResponse> linkAuthIdentity(
+            @AuthenticationPrincipal User user,
+            @Valid @RequestBody OAuthAuthenticationRequest request
+    ) {
+        return ResponseEntity.ok(oauthAuthenticationService.linkIdentity(user, request));
+    }
 
     @GetMapping("/profile")
     public ResponseEntity<UserProfileDTO> getProfile(@AuthenticationPrincipal User user) {
-        UserProfileDTO profile = UserProfileDTO.builder()
-                .id(user.getId().toString())
-                .username(user.getUsername())
-                .email(user.getEmail())
-                .displayName(user.getDisplayName())
-                .avatarUrl(user.getAvatarUrl())
-                .build();
-        return ResponseEntity.ok(profile);
+        return ResponseEntity.ok(toProfileDTO(user));
     }
 
     @PatchMapping("/profile")
@@ -44,15 +52,7 @@ public class UserController {
             user.setAvatarUrl(request.getAvatarUrl());
         }
         User updated = userRepository.save(user);
-        
-        UserProfileDTO profile = UserProfileDTO.builder()
-                .id(updated.getId().toString())
-                .username(updated.getUsername())
-                .email(updated.getEmail())
-                .displayName(updated.getDisplayName())
-                .avatarUrl(updated.getAvatarUrl())
-                .build();
-        return ResponseEntity.ok(profile);
+        return ResponseEntity.ok(toProfileDTO(updated));
     }
 
     @GetMapping("/settings")
@@ -68,5 +68,17 @@ public class UserController {
     ) {
         UserSettingsDTO updated = preferencesService.updateSettings(user.getId(), request);
         return ResponseEntity.ok(updated);
+    }
+
+    private UserProfileDTO toProfileDTO(User user) {
+        return UserProfileDTO.builder()
+                .id(user.getId().toString())
+                .username(user.getUsername())
+                .email(user.getEmail())
+                .displayName(user.getDisplayName())
+                .avatarUrl(user.getAvatarUrl())
+                .lastLoginAt(user.getLastLoginAt())
+                .linkedProviders(authIdentityRepository.findLinkedProvidersByUserId(user.getId()))
+                .build();
     }
 }

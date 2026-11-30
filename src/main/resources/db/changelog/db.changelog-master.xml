@@ -139,4 +139,109 @@
         <sqlFile path="../sql/document_chunks/insert_chunks_part17.sql" relativeToChangelogFile="true" splitStatements="true" stripComments="false" endDelimiter=";" encoding="UTF-8"/>
     </changeSet>
 
+    <changeSet id="024-add-user-last-login-at" author="sqlvisualizer">
+        <addColumn tableName="users">
+            <column name="last_login_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="025-add-dashboard-setting-columns" author="sqlvisualizer">
+        <addColumn tableName="dashboard_settings">
+            <column name="default_dialect" type="VARCHAR(20)"/>
+            <column name="auto_analyze" type="BOOLEAN"/>
+            <column name="graph_layout" type="VARCHAR(50)"/>
+            <column name="node_spacing" type="VARCHAR(20)"/>
+            <column name="edge_style" type="VARCHAR(20)"/>
+            <column name="accent_color" type="VARCHAR(20)"/>
+            <column name="performance_mode" type="BOOLEAN"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="026-support-oauth-identities" author="sqlvisualizer">
+        <dropNotNullConstraint tableName="users"
+                              columnName="password_hash"
+                              columnDataType="VARCHAR(255)"/>
+        <createTable tableName="auth_identities">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="user_id" type="UUID">
+                <constraints nullable="false"
+                             foreignKeyName="fk_auth_identity_user"
+                             referencedTableName="users"
+                             referencedColumnNames="id"/>
+            </column>
+            <column name="provider" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="issuer" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="subject" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="provider_email" type="VARCHAR(255)"/>
+            <column name="email_verified" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="auth_identities"
+                             columnNames="issuer, subject"
+                             constraintName="uq_auth_identity_issuer_subject"/>
+        <createIndex tableName="auth_identities" indexName="idx_auth_identity_user_id">
+            <column name="user_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="027-add-query-history-embedding-model" author="sqlvisualizer">
+        <addColumn tableName="query_history">
+            <column name="embedding_model" type="VARCHAR(100)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="028-create-refresh-tokens" author="sqlvisualizer">
+        <createTable tableName="refresh_tokens">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="user_id" type="UUID">
+                <constraints nullable="false"
+                             foreignKeyName="fk_refresh_tokens_user"
+                             referencedTableName="users"
+                             referencedColumnNames="id"/>
+            </column>
+            <column name="token_hash" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="family_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="expires_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="revoked_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="refresh_tokens"
+                             columnNames="token_hash"
+                             constraintName="uq_refresh_tokens_token_hash"/>
+        <createIndex tableName="refresh_tokens" indexName="idx_refresh_tokens_family_id">
+            <column name="family_id"/>
+        </createIndex>
+        <createIndex tableName="refresh_tokens" indexName="idx_refresh_tokens_user_expiry">
+            <column name="user_id"/>
+            <column name="expires_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="029-expand-query-history-embedding-dimensions" author="sqlvisualizer">
+        <sql>UPDATE query_history SET embedding = NULL, embedding_model = NULL WHERE embedding IS NOT NULL;</sql>
+        <sql>ALTER TABLE query_history ALTER COLUMN embedding TYPE vector(3072);</sql>
+    </changeSet>
+
 </databaseChangeLog>

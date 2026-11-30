@@ -1,7 +1,10 @@
 package com.app.sqlvisualizer_core_api.domain.user.entity;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.util.UUID;
 
@@ -48,6 +51,7 @@ public class DashboardSettings {
     @Column(name = "performance_mode")
     private Boolean performanceMode;
 
-    @Column(name = "ai_config", columnDefinition = "TEXT")
-    private String aiConfigJson;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "ai_config_json", columnDefinition = "jsonb")
+    private JsonNode aiConfigJson;
 }

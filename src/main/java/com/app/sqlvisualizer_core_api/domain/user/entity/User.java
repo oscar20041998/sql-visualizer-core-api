@@ -28,7 +28,7 @@ public class User implements UserDetails {
     @Column(unique = true, nullable = false)
     private String email;
 
-    @Column(nullable = false)
+    @Column
     private String passwordHash;
 
     @Column(name = "display_name")
@@ -39,6 +39,9 @@ public class User implements UserDetails {
 
     @Column(name = "created_at")
     private Instant createdAt;
+
+    @Column(name = "last_login_at")
+    private Instant lastLoginAt;
 
     @PrePersist
     protected void onCreate() {

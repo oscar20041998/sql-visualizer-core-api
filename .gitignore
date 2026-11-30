@@ -33,7 +33,7 @@ build/
 .vscode/
 
 ### Environment ###
-.env
+.env.local
 
 ### OS generated files ###
 .specify

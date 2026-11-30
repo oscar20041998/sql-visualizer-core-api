@@ -6,7 +6,7 @@ USER root
 RUN apt-get update && apt-get install -y \
     git \
     maven \
-    openjdk-25-jdk \
+    openjdk-21-jdk \
     curl \
     wget \
     unzip \

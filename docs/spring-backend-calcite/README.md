@@ -119,11 +119,12 @@ The API follows standard REST practices:
 
 Handles user identity management.
 
-| Method | URL                  | Description       | Request Payload                 | Response             |
-| :----- | :------------------- | :---------------- | :------------------------------ | :------------------- |
-| `POST` | `/api/auth/register` | User registration | `username`, `email`, `password` | `201 Created`        |
-| `POST` | `/api/auth/login`    | User login        | `email`, `password`             | `200 OK` (JWT Token) |
-| `POST` | `/api/auth/refresh`  | Refresh JWT token | `{ refreshToken: "..." }`       | `200 OK` (New Token) |
+| Method | URL                  | Description          | Request Payload                 | Response             |
+| :----- | :------------------- | :------------------- | :------------------------------ | :------------------- |
+| `POST` | `/api/auth/register` | User registration    | `username`, `email`, `password` | `201 Created`        |
+| `POST` | `/api/auth/login`    | Password login       | `email`, `password`             | `200 OK` (JWT tokens) |
+| `POST` | `/api/auth/oauth`    | Google/Microsoft login | `provider`, `idToken`          | `200 OK` (JWT tokens) |
+| `POST` | `/api/auth/refresh`  | Refresh JWT token    | `{ refreshToken: "..." }`       | `200 OK` (New tokens) |
 
 ### 2. User Profile & Settings API (`/api/user`)
 
@@ -131,8 +132,9 @@ Handles user profiles and persistent dashboard preferences.
 
 | Method  | URL                  | Description      | Request Payload            | Response                    |
 | :------ | :------------------- | :--------------- | :------------------------- | :-------------------------- |
-| `GET`   | `/api/user/profile`  | Get user profile | N/A                        | `200 OK` (`UserProfileDTO`) |
+| `GET`   | `/api/user/profile`  | Get user profile, including linked OAuth providers | N/A | `200 OK` (`UserProfileDTO`) |
 | `PATCH` | `/api/user/profile`  | Update profile   | `displayName`, `avatarUrl` | `200 OK`                    |
+| `POST`  | `/api/user/auth-identities` | Link OAuth identity | `provider`, `idToken` | `200 OK` |
 | `GET`   | `/api/user/settings` | Get settings     | N/A                        | `200 OK` (`SettingsDTO`)    |
 | `PATCH` | `/api/user/settings` | Save settings    | Partial settings object    | `200 OK`                    |
 

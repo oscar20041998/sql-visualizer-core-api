@@ -12,7 +12,7 @@ This is the target persistent schema for the Spring backend. It replaces the cur
 | Timestamps           | `timestamptz`          | Stores an absolute instant; Java maps to `Instant`                                        |
 | SQL and prompts      | `text`                 | Avoids arbitrary practical limits                                                         |
 | Enum-like values     | `varchar` plus `check` | Readable, forward-compatible, and validated in the database                               |
-| Embeddings           | `vector(1536)`         | Matches `text-embedding-3-small`; use a separate migration if the model dimension changes |
+| Embeddings           | `vector(3072)`         | Matches the current AI Portal output; the Liquibase migration clears old vectors but keeps query history |
 | JSON preference maps | `jsonb`                | Preserves the frontend's provider-keyed token/base URL maps                               |
 
 ## Initial Flyway Migration
@@ -36,19 +36,19 @@ CREATE TABLE app_user (
 	CONSTRAINT ck_app_user_email CHECK (char_length(email) BETWEEN 3 AND 254)
 );
 
-CREATE TABLE refresh_token (
+CREATE TABLE refresh_tokens (
 	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-	user_id uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
-	token_hash char(64) NOT NULL,
+	user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	token_hash varchar(64) NOT NULL,
+	family_id uuid NOT NULL,
 	expires_at timestamptz NOT NULL,
 	revoked_at timestamptz,
 	created_at timestamptz NOT NULL DEFAULT now(),
-	CONSTRAINT uq_refresh_token_hash UNIQUE (token_hash),
-	CONSTRAINT ck_refresh_token_expiry CHECK (expires_at > created_at)
+	CONSTRAINT uq_refresh_tokens_token_hash UNIQUE (token_hash)
 );
 
-CREATE INDEX ix_refresh_token_active ON refresh_token (user_id, expires_at)
-	WHERE revoked_at IS NULL;
+CREATE INDEX idx_refresh_tokens_family_id ON refresh_tokens (family_id);
+CREATE INDEX idx_refresh_tokens_user_expiry ON refresh_tokens (user_id, expires_at);
 
 CREATE TABLE dashboard_settings (
 	user_id uuid PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
@@ -85,7 +85,7 @@ CREATE TABLE query_history (
 	table_count integer NOT NULL CHECK (table_count >= 0),
 	join_count integer NOT NULL CHECK (join_count >= 0),
 	complexity_level varchar(20) CHECK (complexity_level IN ('LOW', 'MEDIUM', 'HIGH', 'SUPER_HIGH')),
-	embedding vector(1536),
+	embedding vector(3072),
 	embedding_model varchar(200),
 	created_at timestamptz NOT NULL DEFAULT now(),
 	updated_at timestamptz NOT NULL DEFAULT now(),
