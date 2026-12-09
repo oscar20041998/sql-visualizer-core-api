@@ -2,7 +2,9 @@ package com.app.sqlvisualizer_core_api.domain.user.service;
 
 import com.app.sqlvisualizer_core_api.domain.user.dto.AuthenticationRequest;
 import com.app.sqlvisualizer_core_api.domain.user.entity.RefreshToken;
+import com.app.sqlvisualizer_core_api.domain.user.entity.RefreshTokenFamily;
 import com.app.sqlvisualizer_core_api.domain.user.entity.User;
+import com.app.sqlvisualizer_core_api.domain.user.repository.RefreshTokenFamilyRepository;
 import com.app.sqlvisualizer_core_api.domain.user.repository.RefreshTokenRepository;
 import com.app.sqlvisualizer_core_api.domain.user.repository.UserRepository;
 import com.app.sqlvisualizer_core_api.domain.user.service.impl.AuthenticationServiceImpl;
@@ -12,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -32,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,6 +57,9 @@ class AuthenticationServiceTest {
 
     @Mock
     private RefreshTokenRepository refreshTokenRepository;
+
+    @Mock
+    private RefreshTokenFamilyRepository refreshTokenFamilyRepository;
 
     @InjectMocks
     private AuthenticationServiceImpl service;
@@ -138,6 +145,11 @@ class AuthenticationServiceTest {
         var storedTokenCaptor = ArgumentCaptor.forClass(RefreshToken.class);
         verify(refreshTokenRepository).save(storedTokenCaptor.capture());
         RefreshToken storedToken = storedTokenCaptor.getValue();
+        RefreshTokenFamily family = new RefreshTokenFamily(storedToken.getFamilyId(), null);
+        when(refreshTokenRepository.findFamilyIdByTokenHash(storedToken.getTokenHash()))
+                .thenReturn(Optional.of(family.getId()));
+        when(refreshTokenFamilyRepository.findByIdForUpdate(family.getId()))
+                .thenReturn(Optional.of(family));
         when(refreshTokenRepository.findByTokenHashForUpdate(storedToken.getTokenHash()))
                 .thenReturn(Optional.of(storedToken));
 
@@ -149,7 +161,12 @@ class AuthenticationServiceTest {
         assertEquals("Bearer", refreshedTokens.getTokenType());
         assertEquals(60, refreshedTokens.getExpiresIn());
         assertNotNull(storedToken.getRevokedAt());
+        assertNull(family.getRevokedAt());
         verify(refreshTokenRepository, times(2)).save(any(RefreshToken.class));
+        InOrder order = inOrder(refreshTokenRepository, refreshTokenFamilyRepository);
+        order.verify(refreshTokenRepository).findFamilyIdByTokenHash(storedToken.getTokenHash());
+        order.verify(refreshTokenFamilyRepository).findByIdForUpdate(family.getId());
+        order.verify(refreshTokenRepository).findByTokenHashForUpdate(storedToken.getTokenHash());
     }
 
     @Test
@@ -179,6 +196,11 @@ class AuthenticationServiceTest {
         verify(refreshTokenRepository).save(storedTokenCaptor.capture());
         RefreshToken storedToken = storedTokenCaptor.getValue();
         storedToken.setRevokedAt(Instant.now().minusSeconds(1));
+        RefreshTokenFamily family = new RefreshTokenFamily(storedToken.getFamilyId(), null);
+        when(refreshTokenRepository.findFamilyIdByTokenHash(storedToken.getTokenHash()))
+                .thenReturn(Optional.of(family.getId()));
+        when(refreshTokenFamilyRepository.findByIdForUpdate(family.getId()))
+                .thenReturn(Optional.of(family));
         when(refreshTokenRepository.findByTokenHashForUpdate(storedToken.getTokenHash()))
                 .thenReturn(Optional.of(storedToken));
 
@@ -189,5 +211,81 @@ class AuthenticationServiceTest {
                 eq(storedToken.getFamilyId()),
                 any(Instant.class)
         );
+        assertNotNull(family.getRevokedAt());
+    }
+
+    @Test
+    void signoutRevokesFamilyUsingAnOldRotatedToken() {
+        User user = User.builder().id(UUID.randomUUID()).email("test@example.com").build();
+        when(repository.save(user)).thenReturn(user);
+        var tokens = service.completeLogin(user);
+        var tokenCaptor = ArgumentCaptor.forClass(RefreshToken.class);
+        verify(refreshTokenRepository).save(tokenCaptor.capture());
+        RefreshToken storedToken = tokenCaptor.getValue();
+        storedToken.setRevokedAt(Instant.now().minusSeconds(1));
+        RefreshTokenFamily family = new RefreshTokenFamily(storedToken.getFamilyId(), null);
+        when(refreshTokenRepository.findFamilyIdByTokenHash(storedToken.getTokenHash()))
+                .thenReturn(Optional.of(family.getId()));
+        when(refreshTokenFamilyRepository.findByIdForUpdate(family.getId()))
+                .thenReturn(Optional.of(family));
+
+        service.signout(tokens.getRefreshToken());
+        service.signout(tokens.getRefreshToken());
+
+        assertNotNull(family.getRevokedAt());
+        verify(refreshTokenRepository).revokeActiveTokensByFamilyId(eq(family.getId()), any(Instant.class));
+        verify(refreshTokenRepository, never()).findByTokenHashForUpdate(any());
+        InOrder order = inOrder(refreshTokenRepository, refreshTokenFamilyRepository);
+        order.verify(refreshTokenRepository).findFamilyIdByTokenHash(storedToken.getTokenHash());
+        order.verify(refreshTokenFamilyRepository).findByIdForUpdate(family.getId());
+        order.verify(refreshTokenRepository).revokeActiveTokensByFamilyId(eq(family.getId()), any(Instant.class));
+    }
+
+    @Test
+    void signoutOfUnknownTokenIsIdempotent() {
+        service.signout("unknown");
+        verify(refreshTokenFamilyRepository, never()).findByIdForUpdate(any());
+        verify(refreshTokenRepository, never()).revokeActiveTokensByFamilyId(any(), any());
+    }
+
+    @Test
+    void signoutDoesNotHideStorageFailures() {
+        when(refreshTokenRepository.findFamilyIdByTokenHash(any()))
+                .thenThrow(new IllegalStateException("database failure"));
+        assertThrows(IllegalStateException.class, () -> service.signout("token"));
+    }
+
+    @Test
+    void loginCreatesFamilyBeforeRefreshToken() {
+        User user = User.builder().id(UUID.randomUUID()).email("test@example.com").build();
+        when(repository.save(user)).thenReturn(user);
+
+        service.completeLogin(user);
+
+        var familyCaptor = ArgumentCaptor.forClass(RefreshTokenFamily.class);
+        var tokenCaptor = ArgumentCaptor.forClass(RefreshToken.class);
+        InOrder order = inOrder(refreshTokenFamilyRepository, refreshTokenRepository);
+        order.verify(refreshTokenFamilyRepository).saveAndFlush(familyCaptor.capture());
+        order.verify(refreshTokenRepository).save(tokenCaptor.capture());
+        assertEquals(familyCaptor.getValue().getId(), tokenCaptor.getValue().getFamilyId());
+    }
+
+    @Test
+    void refreshRejectsSignedOutFamilyWithoutRotating() {
+        User user = User.builder().id(UUID.randomUUID()).email("test@example.com").build();
+        when(repository.save(user)).thenReturn(user);
+        var tokens = service.completeLogin(user);
+        var tokenCaptor = ArgumentCaptor.forClass(RefreshToken.class);
+        verify(refreshTokenRepository).save(tokenCaptor.capture());
+        RefreshToken storedToken = tokenCaptor.getValue();
+        RefreshTokenFamily family = new RefreshTokenFamily(storedToken.getFamilyId(), Instant.now());
+        when(refreshTokenRepository.findFamilyIdByTokenHash(storedToken.getTokenHash()))
+                .thenReturn(Optional.of(family.getId()));
+        when(refreshTokenFamilyRepository.findByIdForUpdate(family.getId()))
+                .thenReturn(Optional.of(family));
+
+        assertThrows(InvalidRefreshTokenException.class, () -> service.refresh(tokens.getRefreshToken()));
+        verify(refreshTokenRepository, never()).findByTokenHashForUpdate(any());
+        verify(refreshTokenRepository).save(any(RefreshToken.class));
     }
 }

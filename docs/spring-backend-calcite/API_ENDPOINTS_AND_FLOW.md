@@ -10,7 +10,7 @@ Time format: ISO-8601 UTC strings, for example `2026-09-01T12:34:56Z`.
 
 ## Conventions
 
-- All routes require `Authorization: Bearer <access-token>` except `POST /auth/register`, `POST /auth/login`, and `POST /auth/refresh`.
+- All routes require `Authorization: Bearer <access-token>` except `POST /auth/register`, `POST /auth/login`, `POST /auth/oauth`, `POST /auth/refresh`, and `POST /auth/signout`.
 - JSON uses lower camel case. UUIDs are serialized as strings; monetary and scoring values are JSON numbers.
 - Unknown request properties are rejected. Empty strings are invalid where a non-empty string is required.
 - A successful update returns the resource representation, not a message-only response.
@@ -44,6 +44,20 @@ Every non-2xx JSON response uses this shape:
 | decimal           | `double` / `Double`    | JSON number, never a formatted string        |
 | `sqlDialect`      | `SqlDialect` enum      | `mysql`, `postgresql`, `sqlserver`, `oracle` |
 | `complexityLevel` | `ComplexityLevel` enum | `LOW`, `MEDIUM`, `HIGH`, `SUPER_HIGH`        |
+
+## Document chat (implemented API)
+
+All `/api/document-chats` routes require a bearer token. A conversation belongs to its creator; access to another user's conversation returns `404`.
+
+- `POST /api/document-chats` with `{ "question": "..." }` starts a conversation and returns `201` with `{ id, createdAt, updatedAt, turns }`, containing the first completed turn.
+- `POST /api/document-chats/{id}/turns` accepts the same payload and returns the conversation identifiers and the new completed turn only.
+- `GET /api/document-chats?page=1&size=50` lists the caller's conversations with pagination (`size` 1–100).
+- `GET /api/document-chats/{id}` returns all saved turns in order.
+- `DELETE /api/document-chats/{id}` deletes a conversation and its turns, returning `204`.
+
+Each turn contains `turnNumber`, `question`, `answer`, `sources` (with `chunkId` and `file`), and `createdAt`. Questions must be nonblank and at most 4000 characters. An answer without adequate evidence says so and has no sources. The system uses up to ten prior turns as context while retaining the complete history. It does not stream responses.
+
+Configure `DOCUMENT_CHAT_EMBEDDING_BASE_URL` as a trusted OpenAI-compatible base URL ending in `/v1`, and optionally `DOCUMENT_CHAT_EMBEDDING_API_KEY`; the service must support model `BAAI/bge-small-en-v1.5` with 384-dimensional embeddings compatible with the existing document vectors. Configure `DOCUMENT_CHAT_CHAT_MODEL` for the existing OpenAI chat client and `DOCUMENT_CHAT_MAX_DISTANCE` (cosine distance, 0–2; default 0.6). Retrieval quality and the threshold require evaluation against the actual corpus.
 
 ## Authentication
 
@@ -80,6 +94,10 @@ All three return `200 OK`:
 `accessToken` is the canonical access JWT for Front End requests; `token` is a backward-compatible alias with the same value.
 
 The refresh token is single-use and rotated on every successful refresh. A replayed, expired, unknown, or revoked refresh token returns `401` with `{ "code": "REFRESH_TOKEN_INVALID", "message": "Refresh token is invalid, expired, or revoked." }`. The backend stores only a SHA-256 hash of each refresh token. Reuse of a revoked token revokes all active tokens in that token family.
+
+### `POST /auth/signout`
+
+Send `{ "refreshToken": string }` without an access-token header to revoke the current session's refresh-token family. Returns `204 No Content` for a revoked, already-revoked, or unknown token and `400` for a missing, blank, or non-string token. A retained old or expired token can identify its family. Other sessions are unaffected; access tokens remain usable until expiry. On failure, client-side token removal does not confirm server-side revocation.
 
 ## Profile and Preferences
 

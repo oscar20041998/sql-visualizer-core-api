@@ -102,7 +102,7 @@ public void processSqlNode(SqlNode sqlNode) {
 
 ## 🔌 API Contracts & Payload Specifications
 
-**Mandatory Security Requirement**: Every endpoint except registration, login, and token refresh requires a valid JWT token in the header:
+**Mandatory Security Requirement**: Every endpoint except registration, login, OAuth login, token refresh, and signout requires a valid JWT token in the header:
 `Authorization: Bearer <JWT_TOKEN>`
 
 ### Error Handling
@@ -125,6 +125,7 @@ Handles user identity management.
 | `POST` | `/api/auth/login`    | Password login       | `email`, `password`             | `200 OK` (JWT tokens) |
 | `POST` | `/api/auth/oauth`    | Google/Microsoft login | `provider`, `idToken`          | `200 OK` (JWT tokens) |
 | `POST` | `/api/auth/refresh`  | Refresh JWT token    | `{ refreshToken: "..." }`       | `200 OK` (New tokens) |
+| `POST` | `/api/auth/signout` | Sign out the current session | `{ refreshToken: "..." }` | `204 No Content` |
 
 ### 2. User Profile & Settings API (`/api/user`)
 

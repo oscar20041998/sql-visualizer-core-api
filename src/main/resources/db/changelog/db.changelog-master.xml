@@ -244,4 +244,39 @@
         <sql>ALTER TABLE query_history ALTER COLUMN embedding TYPE vector(3072);</sql>
     </changeSet>
 
+    <changeSet id="030-document-chat-history" author="sqlvisualizer">
+        <createTable tableName="document_chat_conversations">
+            <column name="id" type="UUID"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="user_id" type="UUID"><constraints nullable="false" foreignKeyName="fk_document_chat_user" referencedTableName="users" referencedColumnNames="id"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <createIndex tableName="document_chat_conversations" indexName="idx_document_chat_user_updated">
+            <column name="user_id"/><column name="updated_at"/>
+        </createIndex>
+        <createTable tableName="document_chat_turns">
+            <column name="id" type="UUID"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="conversation_id" type="UUID"><constraints nullable="false" foreignKeyName="fk_document_chat_turn_conversation" referencedTableName="document_chat_conversations" referencedColumnNames="id" deleteCascade="true"/></column>
+            <column name="turn_number" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="question" type="TEXT"><constraints nullable="false"/></column>
+            <column name="answer" type="TEXT"><constraints nullable="false"/></column>
+            <column name="sources_json" type="TEXT"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="document_chat_turns" columnNames="conversation_id, turn_number" constraintName="uq_document_chat_turn_number"/>
+    </changeSet>
+    <changeSet id="031-create-refresh-token-families" author="sqlvisualizer">
+        <createTable tableName="refresh_token_families">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="revoked_at" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+        <sql>INSERT INTO refresh_token_families (id) SELECT DISTINCT family_id FROM refresh_tokens</sql>
+        <addForeignKeyConstraint baseTableName="refresh_tokens"
+                                 baseColumnNames="family_id"
+                                 referencedTableName="refresh_token_families"
+                                 referencedColumnNames="id"
+                                 constraintName="fk_refresh_tokens_family"/>
+    </changeSet>
 </databaseChangeLog>

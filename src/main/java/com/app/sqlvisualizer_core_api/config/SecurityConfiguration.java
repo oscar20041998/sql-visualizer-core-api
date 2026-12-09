@@ -37,6 +37,7 @@ public class SecurityConfiguration {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/document-chats/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session

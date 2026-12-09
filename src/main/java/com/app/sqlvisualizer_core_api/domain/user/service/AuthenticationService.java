@@ -16,6 +16,8 @@ public interface AuthenticationService {
 
     AuthenticationResponse refresh(String rawRefreshToken);
 
+    void signout(String rawRefreshToken);
+
     String generateToken(User user);
 
     String generateRefreshToken(User user);

@@ -2,7 +2,7 @@
 
 ## Security
 
-- `/api/auth/register`, `/api/auth/login`, `/api/auth/oauth`, and `/api/auth/refresh` are public endpoints.
+- `/api/auth/register`, `/api/auth/login`, `/api/auth/oauth`, `/api/auth/refresh`, and `/api/auth/signout` are public endpoints.
 - Protected user endpoints require `Authorization: Bearer <application-jwt>`.
 - Never trust provider email, profile, or login time supplied separately by the frontend.
 
@@ -81,3 +81,11 @@ This public endpoint does not require an access-token header. Send the refresh t
 ```
 
 Returns `200 OK` with a new `accessToken`, rotated `refreshToken`, `expiresIn` in seconds, and `tokenType: "Bearer"`. `token` is also returned as a backward-compatible alias for `accessToken`. Refresh tokens are single-use; replaying a revoked token revokes the active tokens in its family. Invalid, expired, or revoked tokens return `401` with `{ "code": "REFRESH_TOKEN_INVALID", "message": "Refresh token is invalid, expired, or revoked." }`. A missing or blank request field returns `400`.
+
+### `POST /api/auth/signout`
+
+Send `{ "refreshToken": "<refresh JWT>" }`; no access-token header is required. This revokes the refresh-token family for the current session, including tokens rotated during a concurrent refresh. A retained, previously rotated or expired token can also identify its family. Other sessions are unaffected.
+
+Returns `204 No Content` when the family is revoked, already revoked, or the token is unknown. A missing, blank, or non-string token returns `400`. A database failure does not return success. Access JWTs already issued remain valid until they expire; signing out does not log the user out of Google or Microsoft.
+
+The client should stop refresh attempts when signing out and discard local credentials. If the request fails, clearing local credentials does not confirm server-side revocation. Retain rotated token records while their family remains active so old tokens can still identify it.

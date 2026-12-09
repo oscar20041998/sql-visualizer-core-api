@@ -5,7 +5,9 @@ import com.app.sqlvisualizer_core_api.domain.user.dto.AuthenticationResponse;
 import com.app.sqlvisualizer_core_api.domain.user.dto.RegisterRequest;
 import com.app.sqlvisualizer_core_api.domain.user.dto.RegistrationResponse;
 import com.app.sqlvisualizer_core_api.domain.user.entity.RefreshToken;
+import com.app.sqlvisualizer_core_api.domain.user.entity.RefreshTokenFamily;
 import com.app.sqlvisualizer_core_api.domain.user.entity.User;
+import com.app.sqlvisualizer_core_api.domain.user.repository.RefreshTokenFamilyRepository;
 import com.app.sqlvisualizer_core_api.domain.user.repository.RefreshTokenRepository;
 import com.app.sqlvisualizer_core_api.domain.user.repository.UserRepository;
 import com.app.sqlvisualizer_core_api.domain.user.service.AuthenticationService;
@@ -41,6 +43,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final AuthenticationManager authenticationManager;
     private final UserPreferencesService userPreferencesService;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final RefreshTokenFamilyRepository refreshTokenFamilyRepository;
 
     @Value("${jwt.secret}")
     private String secretKey;
@@ -56,13 +59,15 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
             UserPreferencesService userPreferencesService,
-            RefreshTokenRepository refreshTokenRepository
+            RefreshTokenRepository refreshTokenRepository,
+            RefreshTokenFamilyRepository refreshTokenFamilyRepository
     ) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.userPreferencesService = userPreferencesService;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.refreshTokenFamilyRepository = refreshTokenFamilyRepository;
     }
 
     @Transactional
@@ -99,7 +104,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         user.setLastLoginAt(Instant.now());
         User updatedUser = repository.save(user);
 
-        return createAuthenticationResponse(updatedUser, UUID.randomUUID());
+        UUID familyId = UUID.randomUUID();
+        refreshTokenFamilyRepository.saveAndFlush(new RefreshTokenFamily(familyId, null));
+        return createAuthenticationResponse(updatedUser, familyId);
     }
 
     private AuthenticationResponse createAuthenticationResponse(User user, UUID refreshTokenFamilyId) {
@@ -138,15 +145,18 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             throw new InvalidRefreshTokenException();
         }
 
-        RefreshToken storedToken = refreshTokenRepository
-                .findByTokenHashForUpdate(hashToken(rawRefreshToken))
+        String tokenHash = hashToken(rawRefreshToken);
+        UUID familyId = refreshTokenRepository.findFamilyIdByTokenHash(tokenHash)
+                .orElseThrow(InvalidRefreshTokenException::new);
+        RefreshTokenFamily family = lockFamily(familyId);
+        if (family.getRevokedAt() != null) {
+            throw new InvalidRefreshTokenException();
+        }
+        RefreshToken storedToken = refreshTokenRepository.findByTokenHashForUpdate(tokenHash)
                 .orElseThrow(InvalidRefreshTokenException::new);
 
         if (storedToken.getRevokedAt() != null) {
-            refreshTokenRepository.revokeActiveTokensByFamilyId(
-                    storedToken.getFamilyId(),
-                    Instant.now()
-            );
+            revokeFamily(family);
             throw new InvalidRefreshTokenException();
         }
 
@@ -157,6 +167,25 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         storedToken.setRevokedAt(Instant.now());
         return createAuthenticationResponse(storedToken.getUser(), storedToken.getFamilyId());
+    }
+
+    @Transactional
+    public void signout(String rawRefreshToken) {
+        refreshTokenRepository.findFamilyIdByTokenHash(hashToken(rawRefreshToken))
+                .ifPresent(familyId -> revokeFamily(lockFamily(familyId)));
+    }
+
+    private RefreshTokenFamily lockFamily(UUID familyId) {
+        return refreshTokenFamilyRepository.findByIdForUpdate(familyId)
+                .orElseThrow(() -> new IllegalStateException("Refresh token family is missing."));
+    }
+
+    private void revokeFamily(RefreshTokenFamily family) {
+        if (family.getRevokedAt() == null) {
+            Instant now = Instant.now();
+            family.setRevokedAt(now);
+            refreshTokenRepository.revokeActiveTokensByFamilyId(family.getId(), now);
+        }
     }
 
     public String generateToken(User user) {

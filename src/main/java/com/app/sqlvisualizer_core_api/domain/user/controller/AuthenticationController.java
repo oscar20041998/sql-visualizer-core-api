@@ -6,6 +6,7 @@ import com.app.sqlvisualizer_core_api.domain.user.dto.OAuthAuthenticationRequest
 import com.app.sqlvisualizer_core_api.domain.user.dto.RefreshTokenRequest;
 import com.app.sqlvisualizer_core_api.domain.user.dto.RegisterRequest;
 import com.app.sqlvisualizer_core_api.domain.user.dto.RegistrationResponse;
+import com.app.sqlvisualizer_core_api.domain.user.dto.SignoutRequest;
 import com.app.sqlvisualizer_core_api.domain.user.service.AuthenticationService;
 import com.app.sqlvisualizer_core_api.domain.user.service.OAuthAuthenticationService;
 import jakarta.validation.Valid;
@@ -51,5 +52,11 @@ public class AuthenticationController {
             @Valid @RequestBody RefreshTokenRequest request
     ) {
         return ResponseEntity.ok(service.refresh(request.refreshToken()));
+    }
+
+    @PostMapping("/signout")
+    public ResponseEntity<Void> signout(@Valid @RequestBody SignoutRequest request) {
+        service.signout(request.refreshToken());
+        return ResponseEntity.noContent().build();
     }
 }
